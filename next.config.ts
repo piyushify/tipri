@@ -1,5 +1,13 @@
 import type { NextConfig } from "next";
 
+// Sites allowed to embed Tipri in an iframe (e.g. the portfolio live preview).
+// Override on Vercel with EMBED_ALLOWED_ORIGINS="https://your-portfolio.com https://www.your-portfolio.com"
+const embedOrigins = (
+  process.env.EMBED_ALLOWED_ORIGINS ?? "https://piyushify.vercel.app https://piyushify.is-a.dev http://localhost:3000"
+)
+  .split(/[\s,]+/)
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactCompiler: true,
@@ -47,11 +55,14 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: `frame-ancestors 'self' ${embedOrigins.join(" ")}`,
+          },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
-            value: "camera=(self), geolocation=(self), microphone=(self)",
+            value: `camera=(self), geolocation=(self ${embedOrigins.map((o) => `"${o}"`).join(" ")}), microphone=(self)`,
           },
         ],
       },
